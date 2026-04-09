@@ -563,6 +563,19 @@ class BaseSimulator:
         self.init_unitree_bridge()
         self.sim_env.set_unitree_bridge(self.unitree_bridge)
 
+        self.record_floating_base_vel = self.config.get("RECORD_FLOATING_BASE_VEL", False)
+        self.floating_base_vel_output_path = Path(
+            self.config.get("FLOATING_BASE_VEL_OUTPUT_PATH", "outputs/floating_base_vel.npy")
+        )
+        self.floating_base_vel_timestamps_output_path = Path(
+            self.config.get(
+                "FLOATING_BASE_VEL_TIMESTAMPS_OUTPUT_PATH",
+                "outputs/floating_base_vel_timestamps.npy",
+            )
+        )
+        self._floating_base_vel_history = []
+        self._floating_base_vel_timestamps = []
+
         self.init_subscriber()
         self.init_publisher()
 
@@ -601,6 +614,9 @@ class BaseSimulator:
                 step_start = time.monotonic()
 
                 self.sim_env.sim_step()
+                if self.record_floating_base_vel:
+                    self._floating_base_vel_history.append(self.sim_env.get_root_vel().copy())
+                    self._floating_base_vel_timestamps.append(float(self.sim_env.mj_data.time))
                 now = time.time()
                 if now - ts > 1 / 10.0 and self.redis_client is not None:
                     head_pose = self.sim_env.get_head_pose()
@@ -638,6 +654,22 @@ class BaseSimulator:
     def close(self):
         self._running = False
         try:
+            if self.record_floating_base_vel and self._floating_base_vel_history:
+                self.floating_base_vel_output_path.parent.mkdir(parents=True, exist_ok=True)
+                self.floating_base_vel_timestamps_output_path.parent.mkdir(parents=True, exist_ok=True)
+                np.save(
+                    self.floating_base_vel_output_path,
+                    np.asarray(self._floating_base_vel_history, dtype=np.float64),
+                )
+                np.save(
+                    self.floating_base_vel_timestamps_output_path,
+                    np.asarray(self._floating_base_vel_timestamps, dtype=np.float64),
+                )
+                print(f"Saved floating base velocity to {self.floating_base_vel_output_path}")
+                print(
+                    "Saved floating base velocity timestamps to "
+                    f"{self.floating_base_vel_timestamps_output_path}"
+                )
             if self.sim_env.image_publish_process is not None:
                 self.sim_env.image_publish_process.stop()
             if self.sim_env.viewer is not None:

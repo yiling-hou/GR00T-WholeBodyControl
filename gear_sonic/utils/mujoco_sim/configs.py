@@ -89,6 +89,9 @@ def override_wbc_config(
         "waist_pitch_limit": config.waist_pitch_limit,
         "hand_torque_limit": config.hand_torque_limit,
         "enable_natural_walk": config.enable_natural_walk,
+        "RECORD_FLOATING_BASE_VEL": config.record_floating_base_vel,
+        "FLOATING_BASE_VEL_OUTPUT_PATH": config.floating_base_vel_output_path,
+        "FLOATING_BASE_VEL_TIMESTAMPS_OUTPUT_PATH": config.floating_base_vel_timestamps_output_path,
     }
 
     if missed_keys_only:
@@ -204,6 +207,15 @@ class BaseConfig(ArgsConfigTemplate):
 
     enable_natural_walk: bool = False
     """Enable natural walk mode."""
+
+    record_floating_base_vel: bool = False
+    """Save raw MuJoCo floating-base velocity to .npy when the sim exits."""
+
+    floating_base_vel_output_path: str = "outputs/floating_base_vel.npy"
+    """Path for saved raw MuJoCo floating-base velocity samples."""
+
+    floating_base_vel_timestamps_output_path: str = "outputs/floating_base_vel_timestamps.npy"
+    """Path for saved MuJoCo simulation timestamps matching the velocity samples."""
 
     # Teleop/Device Configuration
     body_control_device: str = "dummy"
